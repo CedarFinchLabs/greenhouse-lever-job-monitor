@@ -4,6 +4,8 @@ Turn public job boards into a hiring digest. See new roles, reopened listings an
 
 [Open JobBatch on Apify](https://apify.com/obliging_marshland/job-batch) · [n8n workflow](workflow.json) · [Example input](input.json)
 
+**[Tutorial · How to monitor Greenhouse and Lever job postings with Python](TUTORIAL.md)**
+
 ## Try it offline
 
 Download and extract this repository. Open a terminal in its folder and run the following command with Python 3.9 or newer. No packages, credentials or network connection are required.
