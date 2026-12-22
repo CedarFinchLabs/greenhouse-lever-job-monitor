@@ -1,0 +1,23 @@
+[
+  {
+    "status": "unchanged",
+    "board": "greenhouse/example",
+    "title": "Designer",
+    "location": "London",
+    "url": "https://example.org/jobs/0"
+  },
+  {
+    "status": "updated",
+    "board": "greenhouse/example",
+    "title": "Product lead",
+    "location": "London",
+    "url": "https://example.org/jobs/1"
+  },
+  {
+    "status": "new",
+    "board": "greenhouse/example",
+    "title": "Data analyst",
+    "location": "London",
+    "url": "https://example.org/jobs/2"
+  }
+]

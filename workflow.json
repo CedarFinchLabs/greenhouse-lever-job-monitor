@@ -1,0 +1,198 @@
+{
+  "name": "Track Greenhouse and Lever hiring changes with Apify and export a recruiter CSV",
+  "nodes": [
+    {
+      "name": "Start a manual run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "id": "73928c39-268a-4127-ba8c-e09046a35941",
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Choose company boards",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "id": "8091bb73-3a38-447d-8f70-fba5167c38dd",
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"boards\": [\n    \"greenhouse/figma\",\n    \"lever/zoox\"\n  ],\n  \"watchlist\": \"n8nhiring\",\n  \"mode\": \"all\"\n}",
+        "options": {}
+      }
+    },
+    {
+      "name": "Run JobBatch on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "id": "28ee5105-e81b-498c-b202-e0d603f29750",
+      "position": [
+        520,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/obliging_marshland~job-batch/run-sync-get-dataset-items?maxTotalChargeUsd=0.05",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "name": "Prioritize hiring changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "id": "90646d32-188d-4ca8-bc3c-29d5f0181b8c",
+      "position": [
+        800,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const rows=$input.all().map(i=>i.json).filter(r=>Object.keys(r).length);\n\nconst order=['new','reopened','updated','removed','baseline'];\nconst result=rows.filter(r=>r.status!=='unchanged').sort((a,b)=>order.indexOf(a.status)-order.indexOf(b.status)).map(r=>({status:r.status,board:r.board,role:r.title,location:r.location,team:r.team,previousRole:r.previousTitle,previousLocation:r.previousLocation,link:r.url}));\n\nif(!result.length) return [{json:{message:'No matching rows. Check the Apify run for skipped sources.'}}];\nconst safe=v=>typeof v==='string' && /^[\\s]*[=+@-]/.test(v) ? \"'\"+v : v;\nreturn result.map(row=>({json:Object.fromEntries(Object.entries(row).map(([k,v])=>[k,safe(v??'')]))}));"
+      }
+    },
+    {
+      "name": "Download CSV report",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "id": "fa6de591-7a02-4526-a1b0-412a27b4019e",
+      "position": [
+        1060,
+        300
+      ],
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "job-batch.csv",
+          "headerRow": true
+        }
+      }
+    },
+    {
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "f265089e-dfa5-4d5d-b1af-d956627777d7",
+      "position": [
+        -60,
+        40
+      ],
+      "parameters": {
+        "content": "## 1. Configure inputs\nRecruiters can spot new openings and role changes without revisiting every careers page.\n\nReplace the example board slugs. The first run captures a baseline. Use the same watchlist next time.",
+        "width": 480,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "c9aa71be-9e10-4a78-ac48-c849937f35b2",
+      "position": [
+        440,
+        40
+      ],
+      "parameters": {
+        "content": "## 2. Connect Apify\nIn the HTTP node select your own Header Auth credential. Set the name to `Authorization` and the value to `Bearer YOUR_APIFY_TOKEN`. Keep tokens out of the workflow.",
+        "width": 300,
+        "height": 460,
+        "color": 4
+      }
+    },
+    {
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "8c3e002e-f903-4d1a-bc78-bf1cf0eadc98",
+      "position": [
+        760,
+        40
+      ],
+      "parameters": {
+        "content": "## 3. Save the report\nSkip unchanged roles and sort new and reopened jobs first. Check previous titles and locations before contacting a hiring team. Check the Apify run for skipped boards.",
+        "width": 520,
+        "height": 460,
+        "color": 6
+      }
+    },
+    {
+      "name": "Guide 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "id": "c2efdd96-0c71-4cae-b552-d7093a0d7f82",
+      "position": [
+        -60,
+        530
+      ],
+      "parameters": {
+        "content": "### Usage and privacy\nThis template is free. Cedar Finch operates [JobBatch](https://apify.com/obliging_marshland/job-batch), a usage-priced Apify Actor. Runs use your Apify credits. Check your balance before scheduling. Only send inputs you are authorized to share with Apify.",
+        "width": 1340,
+        "height": 150,
+        "color": 3
+      }
+    }
+  ],
+  "connections": {
+    "Start a manual run": {
+      "main": [
+        [
+          {
+            "node": "Choose company boards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose company boards": {
+      "main": [
+        [
+          {
+            "node": "Run JobBatch on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run JobBatch on Apify": {
+      "main": [
+        [
+          {
+            "node": "Prioritize hiring changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prioritize hiring changes": {
+      "main": [
+        [
+          {
+            "node": "Download CSV report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
